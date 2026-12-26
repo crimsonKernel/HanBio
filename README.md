@@ -13,6 +13,16 @@ $hanbio 开始新课题。课题是［具体问题］，物种或研究模型是
 
 只输入 `$hanbio` 时，它会询问第一阶段所缺的信息。项目内未指定输出目录时，默认使用 `runs/<课题标识>`，每阶段在单独的尝试目录交付。`确认 1-r01` 这样的编号来自当次交付；`继续` 不算确认。要返工就说明修改项；换会话时用 `$hanbio 继续，输出目录是［原输出目录］` 续跑，仍保留未确认的闸门。
 
+## 安装技能
+
+从 [Releases](https://github.com/crimsonKernel/HanBio/releases) 下载
+`HanBio-skill-v*.zip`，解压得到 `hanbio/` 文件夹后，放到：
+
+- 用户级：`%USERPROFILE%\.codex\skills\hanbio`
+- 项目级：项目根目录下的 `.agents\skills\hanbio`
+
+ZIP 已包含 `SKILL.md`、阶段手册、闸门脚本和 Codex UI 元数据。安装后在新对话中使用 `$hanbio`。
+
 | 阶段 | 主要交付 |
 | --- | --- |
 | 1 文献 | Deep 检索报告、证据表、三条可证伪假说 |
