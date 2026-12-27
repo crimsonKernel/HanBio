@@ -2,11 +2,31 @@
 
 只使用当前阶段的小节。每次分析均须使用入口文件中的约束模板。表格建议为 UTF-8 TSV；表内每条结论或测量须关联来源 ID 和位置。以闸门返回的 `required_artifacts` 为待交付文件清单，`run-log.md` 每阶段都要保存。
 
+## 依赖解析规则
+
+本手册中的依赖是 HanBio 需要调用的**现有技能 ID**，不是要复制进 HanBio 的文件。调用前按 `SKILL.md` 的“依赖技能与路由”读取实际安装的 `SKILL.md` 和其直接引用文件。文件夹名与 frontmatter 中的 `name` 可能不同：以当前会话可调用的技能 ID 为准，并在 `run-log.md` 记录解析到的路径、技能版本（若有）和调用时间。
+
+旧的概念族名只用于帮助理解，不能当作可执行的技能名。`调用 ID` 用于 `$skill-id` 路由；`安装目录` 仅用于定位磁盘上的 `SKILL.md`。二者不同时，以运行时注册的调用 ID 调用：
+
+| 概念族 | 调用 ID | 安装目录 | 选择条件 |
+| --- | --- | --- | --- |
+| methylation-analysis | `bio-methylation-array-preprocessing`、`bio-methylation-array-qc-filtering`、`bio-methylation-differential-cpg`、`bio-methylation-dmr-detection` | `bio-methylation-analysis-array-preprocessing`、`bio-methylation-analysis-array-qc-filtering`、`bio-methylation-analysis-differential-cpg-testing`、`bio-methylation-analysis-dmr-detection` | 按阵列/测序、QC、位点/区域问题选择 |
+| atac-seq | `bio-atac-seq-atac-qc`、`bio-atac-seq-atac-peak-calling`、`bio-atac-seq-consensus-peakset`、`bio-atac-seq-differential-accessibility` | 同调用 ID | 按数据与比较选择；先 QC 再差异分析 |
+| crispr-screens | `bio-crispr-screens-screen-qc`、`bio-crispr-screens-perturb-seq-analysis` | 同调用 ID | 仅分析已有筛选材料；Perturb-seq 需要单细胞扰动数据 |
+| genome-engineering | `bio-genome-engineering-off-target-prediction` | 同调用 ID | 仅解释已有扰动材料的特异性证据 |
+| structural-biology | `bio-structural-biology-structure-validation`、`bio-structural-biology-binding-site-detection` | 同调用 ID | 结构质量通过后再评估位点 |
+| chemoinformatics | `bio-molecular-standardization`、`bio-molecular-descriptors`、`bio-pose-validation`、`bio-admet-prediction` | `bio-chemoinformatics-molecular-standardization`、`bio-chemoinformatics-molecular-descriptors`、`bio-chemoinformatics-pose-validation`、`bio-chemoinformatics-admet-prediction` | 只对来源明确且适用的方法/既有候选调用 |
+| single-cell | `bio-single-cell-multimodal-integration`、`bio-workflows-scrnaseq-pipeline`、`bio-workflows-multiome-pipeline` | 同调用 ID | 依实际数据模态选择，不为缺失模态模拟分析 |
+| pathway-analysis | `bio-pathway-gsea` | `bio-pathway-analysis-gsea` | 输入需有合适的排序统计量；按问题可发现其它 `bio-pathway-*` 技能 |
+| workflows | `bio-workflows-multi-omics-pipeline` | 同调用 ID | 仅适用于同一样本有配对多组学数据的纵向整合 |
+
+`paper-search-pro` 和 Nature 系列技能的 ID 与调用顺序已在对应阶段中明确列出。BioMCP 是外部工具服务，不由本地 `SKILL.md` 代替；必须使用实际 BioMCP 查询并保存来源 ID。
+
 ## 1. 文献证据地图
 
 **输入**：具体课题、与问题有关的物种或模型范围、纳入边界及已有材料；无本地数据可使用公开文献。
 
-**执行**：加载 `paper-search-pro`，使用 Deep 档的人用报告流程，保留工具原始报告、检索式、来源覆盖和 PRISMA-S 运行记录。以当前 `attempt_dir` 为工作区，不在技能安装目录运行。将检索报告原样保留，并把其 Markdown 报告复制为 `literature-report.md`；保留 HTML 报告、检索记录与来源导出文件作为附加交付物。单独生成证据表和假说，不将检索命中数误写成支持结论。不能用 headless 检索结果替代完整报告。若下游工具会改写输入，只在工作副本执行，保留检索原始返回；不要把数据副本计成独立检索。遵守该工具的语言、访问和检索限制；必需配置缺失时停止并报告，不静默降档。
+**执行**：调用 `paper-search-pro`，使用 Deep 档的人用报告流程，保留工具原始报告、检索式、来源覆盖和 PRISMA-S 运行记录。以当前 `attempt_dir` 为工作区，不在技能安装目录运行。将检索报告原样保留，并把其 Markdown 报告复制为 `literature-report.md`；保留 HTML 报告、检索记录与来源导出文件作为附加交付物。单独生成证据表和假说，不将检索命中数误写成支持结论。不能用 headless 检索结果替代完整报告。若下游工具会改写输入，只在工作副本执行，保留检索原始返回；不要把数据副本计成独立检索。遵守该工具的语言、访问和检索限制；必需配置缺失时停止并报告，不静默降档。
 
 **交付与验收**：
 
@@ -37,7 +57,7 @@
 
 **输入**：已确认的 A 或 AB 判定、匹配的样本/参考基因组元数据，以及受体表达、甲基化、可及性证据。分析实际数据需要可读数据及设计；只做框架时要有足够的现有证据明确比较对象和适用条件，未获数据的计算标为待开展。
 
-**执行**：匹配已安装的 bioSkills。甲基化可选 `bio-methylation-differential-cpg`、`bio-methylation-dmr-detection`；ATAC 可选 `bio-atac-seq-atac-qc`、`bio-atac-seq-differential-accessibility`；已有筛选可选 `bio-crispr-screens-screen-qc` 或 `bio-crispr-screens-perturb-seq-analysis`。以 `bio-genome-engineering-off-target-prediction` 的适用概念检查**已有**扰动材料的靶向特异性与混杂证据，只做证据解释，不生成或优化编辑序列、载体、筛选库或操作条件。缺必要技能或数据时记录阻塞，不用虚构结果代替。
+**执行**：按数据类型调用 `bio-methylation-array-preprocessing`、`bio-methylation-array-qc-filtering`、`bio-methylation-differential-cpg`、`bio-methylation-dmr-detection` 中适用的技能；ATAC 使用 `bio-atac-seq-atac-qc`、`bio-atac-seq-atac-peak-calling`、`bio-atac-seq-consensus-peakset`、`bio-atac-seq-differential-accessibility` 中适用的技能；已有筛选使用 `bio-crispr-screens-screen-qc` 或 `bio-crispr-screens-perturb-seq-analysis`。以 `bio-genome-engineering-off-target-prediction` 检查**已有**扰动材料的靶向特异性与混杂证据，只做证据解释，不生成或优化编辑序列、载体、筛选库或操作条件。缺必要技能或数据时记录阻塞，不用虚构结果代替。
 
 **交付与验收**：`epigenetic-framework.md` 含输入与计算步骤、参考/批次与独立重复、基线及阴阳性/适当的扰动对照、甲基化与 ATAC 的 QC 和失效判据、受体表达/蛋白与下游功能的不同读出、统计比较和能否证伪的结论。确切的数值阈值须有设计或来源，未预定则标待定；区分“计划”和“已分析”，不得把验证框架写成成功恢复。
 
@@ -45,7 +65,7 @@
 
 **输入**：已确认的 B 或 AB 判定、与物种和亚型匹配的结构记录及证据，和来源明确的现有候选分子/已知配体。结构或候选来源缺失、目标无法对应时阻塞，不从数据库记忆填表。
 
-**执行**：用 `bio-structural-biology-structure-validation`、`bio-structural-biology-binding-site-detection` 等核查结构质量、状态和位点来源。用 `bio-molecular-standardization`、`bio-molecular-descriptors`、`bio-pose-validation`、`bio-admet-prediction` 等处理适用的既有分子，检查性质、排序和方法适用域。只有具备可验证的结构和方法时才做相应预测。正构与别构位点分别标注为有实测、推断或未能分类，并交代参照配体和未知项。只评估非双用途对象及现有化合物，不提供合成、施用或人体剂量指导。
+**执行**：用 `bio-structural-biology-structure-validation`、`bio-structural-biology-binding-site-detection` 核查结构质量、状态和位点来源。用 `bio-molecular-standardization`、`bio-molecular-descriptors`、`bio-pose-validation`、`bio-admet-prediction` 处理适用的既有分子，检查性质、排序和方法适用域。只有具备可验证的结构和方法时才做相应预测。正构与别构位点分别标注为有实测、推断或未能分类，并交代参照配体和未知项。只评估非双用途对象及现有化合物，不提供合成、施用或人体剂量指导。
 
 **交付与验收**：
 
@@ -56,7 +76,7 @@
 
 **输入**：所选 4A/4B 全部验收、受体恢复相关的实际组学数据、样本映射、分组、时间点、对照、重复与批次信息。只有阶段 4 计划或缺少必要的配对关系时不能交付机制分析。
 
-**执行**：按模态使用 `bio-single-cell-multimodal-integration`、`bio-pathway-gsea`、`bio-workflows-multi-omics-pipeline` 等；仅在对应数据存在时用 `bio-workflows-scrnaseq-pipeline` 或 `bio-workflows-multiome-pipeline`。以供体或独立样本为推断单位，不拿细胞数冒充重复。检查组间设计、QC、批次与组成变化、多重检验，并区分受体恢复、细胞状态、通路线索与衰老相关读出；标记物变化本身不证明因果或衰老逆转。
+**执行**：按模态使用 `bio-single-cell-multimodal-integration`、`bio-pathway-gsea`、`bio-workflows-multi-omics-pipeline`；仅在对应数据存在时使用 `bio-workflows-scrnaseq-pipeline` 或 `bio-workflows-multiome-pipeline`。以供体或独立样本为推断单位，不拿细胞数冒充重复。检查组间设计、QC、批次与组成变化、多重检验，并区分受体恢复、细胞状态、通路线索与衰老相关读出；标记物变化本身不证明因果或衰老逆转。
 
 **交付与验收**：`mechanism-model.md` 描述带可信度的机制模型、支持与反证、替代解释、限制和下一步验证；`mechanism-evidence.tsv` 逐条列出模型边、组学来源或记录 ID、实验单位、方向/效应和不确定性、证据类型、复现位置。缺失模态保留为空缺，不替换为模拟值。
 
