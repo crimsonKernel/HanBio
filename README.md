@@ -21,6 +21,8 @@ HanBio 是依赖现有科研 skills 的编排层，不复制或替代它们。�
 2. 将包中的 `hanbio/` 文件夹解压到 `%USERPROFILE%\.codex\skills\hanbio`（用户级），或目标项目的 `.agents\skills\hanbio`（项目级）。
 3. 新建 Codex 对话并调用 `$hanbio`。
 
+当前仓库同步的安装包是 [`HanBio-skill-v0.1.2.zip`](HanBio-skill-v0.1.2.zip)；Release 页面提供正式发布资产和版本记录。
+
 **从仓库使用**
 
 克隆本仓库后，将 `.agents/skills/hanbio` 作为项目级 skill 使用；也可以将该目录复制到用户级 skills 目录。仓库根目录的 `.agents` 路径对应项目级安装布局。
